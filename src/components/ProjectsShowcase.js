@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import Image from "next/image";
 import Link from "next/link";
 import { PROJECTS, POSTERS, PROJECT_FILTERS } from "@/data/portfolio";
@@ -12,6 +13,8 @@ export default function ProjectsShowcase() {
   const [selectedProject, setSelectedProject] = useState(null);
   const [selectedPoster, setSelectedPoster] = useState(null);
 
+  const isModalOpen = Boolean(selectedProject || selectedPoster);
+
   useEffect(() => {
     const onKeyDown = (e) => {
       if (e.key === "Escape") {
@@ -22,6 +25,15 @@ export default function ProjectsShowcase() {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
+
+  useEffect(() => {
+    if (!isModalOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [isModalOpen]);
 
   const showSoftware = activeFilter === "all" || activeFilter === "software";
   const showPosters = activeFilter === "all" || activeFilter === "posters";
@@ -198,160 +210,177 @@ export default function ProjectsShowcase() {
         </div>
       )}
 
-      {/* SOFTWARE CASE STUDY MODAL */}
-      {selectedProject && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="project-modal-title"
-          className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-black/75 backdrop-blur-[2px]"
-          onClick={() => setSelectedProject(null)}
-        >
+      {/* SOFTWARE CASE STUDY MODAL (Portaled to document.body) */}
+      {selectedProject &&
+        createPortal(
           <div
-            className="w-full max-w-3xl bg-[#eceae5] border-[3px] border-[#111111] shadow-[8px_8px_0_#dc1e26] max-h-[90vh] overflow-y-auto"
-            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="project-modal-title"
+            className="fixed inset-0 z-[90] flex items-center justify-center p-3 sm:p-5 bg-black/80 backdrop-blur-[2px]"
+            onClick={() => setSelectedProject(null)}
           >
-            <div className="zine-dark-bar text-white px-5 py-3.5 flex items-center justify-between gap-4">
-              <div className="flex items-center gap-2 font-black uppercase tracking-wide text-sm sm:text-base">
-                <span className="text-[#dc1e26]">
-                  [{selectedProject.number}]
-                </span>
-                <h3 id="project-modal-title">{selectedProject.subtitle}</h3>
-              </div>
-              <button
-                type="button"
-                aria-label="Close project details"
-                onClick={() => setSelectedProject(null)}
-                className="w-8 h-8 border border-white/30 hover:bg-[#dc1e26] hover:border-[#dc1e26] flex items-center justify-center font-bold cursor-pointer"
-              >
-                ✕
-              </button>
-            </div>
-
-            <div className="p-5 sm:p-6 space-y-5">
-              <ProjectMockup
-                src={selectedProject.image}
-                alt={selectedProject.imageAlt}
-              />
-
-              <div className="flex flex-wrap gap-2 text-xs font-extrabold uppercase tracking-wider">
-                <span className="bg-[#dc1e26] text-white px-2.5 py-1">
-                  {selectedProject.categoryLabel}
-                </span>
-                <span className="bg-[#111111] text-white px-2.5 py-1">
-                  {selectedProject.status}
-                </span>
-                <span className="border border-[#111111] bg-white px-2.5 py-1">
-                  {selectedProject.year}
-                </span>
-              </div>
-
-              <p className="text-sm sm:text-base leading-relaxed font-medium text-[#1b1b1b]">
-                {selectedProject.fullDescription}
-              </p>
-
-              <div className="flex flex-wrap gap-2">
-                {selectedProject.tech.map((t) => (
-                  <span
-                    key={t}
-                    className="inline-flex items-center gap-1.5 bg-white border border-[#111111] px-3 py-1 text-xs font-extrabold"
-                  >
-                    <SmallTechChipIcon name={t} />
-                    <span>{t}</span>
+            <div
+              className="w-full max-w-5xl bg-[#eceae5] border-[3px] border-[#111111] shadow-[8px_8px_0_#dc1e26] max-h-[92vh] overflow-y-auto"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="zine-dark-bar sticky top-0 z-10 text-white px-4 sm:px-5 py-3 flex items-center justify-between gap-4">
+                <div className="flex items-center gap-2 font-black uppercase tracking-wide text-sm sm:text-base min-w-0">
+                  <span className="text-[#dc1e26] shrink-0">
+                    [{selectedProject.number}]
                   </span>
-                ))}
-              </div>
-
-              <div className="border-t-2 border-b-2 border-[#111111] py-4">
-                <div className="text-xs font-black uppercase tracking-[0.08em] text-[#dc1e26] mb-2">
-                  {"// KEY HIGHLIGHTS"}
+                  <h3 id="project-modal-title" className="truncate">
+                    {selectedProject.subtitle}
+                  </h3>
                 </div>
-                <ul className="space-y-2">
-                  {selectedProject.highlights.map((h) => (
-                    <li
-                      key={h}
-                      className="flex items-start gap-2 text-sm font-semibold text-[#111111]"
-                    >
-                      <span className="text-[#dc1e26] font-black mt-0.5">▸</span>
-                      <span>{h}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <div>
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#444]">
-                    Role
-                  </div>
-                  <div className="text-sm font-black">{selectedProject.role}</div>
-                </div>
-                <Link
-                  href="/contact"
+                <button
+                  type="button"
+                  aria-label="Close project details"
                   onClick={() => setSelectedProject(null)}
-                  className="brutal-btn-red text-xs sm:text-sm"
+                  className="w-8 h-8 border border-white/30 hover:bg-[#dc1e26] hover:border-[#dc1e26] flex items-center justify-center font-bold shrink-0 cursor-pointer"
                 >
-                  [ BUILD SOMETHING SIMILAR → ]
-                </Link>
+                  ✕
+                </button>
               </div>
-            </div>
-          </div>
-        </div>
-      )}
 
-      {/* POSTER LIGHTBOX MODAL */}
-      {selectedPoster && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="poster-modal-title"
-          className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-black/85 backdrop-blur-[2px]"
-          onClick={() => setSelectedPoster(null)}
-        >
-          <div
-            className="w-full max-w-xl bg-[#eceae5] border-[3px] border-[#111111] shadow-[8px_8px_0_#dc1e26] max-h-[92vh] overflow-y-auto"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="zine-dark-bar text-white px-4 py-3 flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <span className="text-[#dc1e26] font-black text-xs mr-2">
-                  [{selectedPoster.number}]
-                </span>
-                <h3
-                  id="poster-modal-title"
-                  className="inline font-black uppercase text-sm sm:text-base"
-                >
-                  {selectedPoster.title}
-                </h3>
+              <div className="p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                {/* Left: Screenshot + Badges + Tech */}
+                <div className="lg:col-span-6 space-y-3">
+                  <ProjectMockup
+                    src={selectedProject.image}
+                    alt={selectedProject.imageAlt}
+                  />
+
+                  <div className="flex flex-wrap gap-2 text-[11px] font-extrabold uppercase tracking-wider">
+                    <span className="bg-[#dc1e26] text-white px-2.5 py-1">
+                      {selectedProject.categoryLabel}
+                    </span>
+                    <span className="bg-[#111111] text-white px-2.5 py-1">
+                      {selectedProject.status}
+                    </span>
+                    <span className="border border-[#111111] bg-white px-2.5 py-1">
+                      {selectedProject.year}
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2 pt-0.5">
+                    {selectedProject.tech.map((t) => (
+                      <span
+                        key={t}
+                        className="inline-flex items-center gap-1.5 bg-white border border-[#111111] px-2.5 py-1 text-xs font-extrabold"
+                      >
+                        <SmallTechChipIcon name={t} />
+                        <span>{t}</span>
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Right: Story + Highlights + Role + CTA */}
+                <div className="lg:col-span-6 flex flex-col justify-between gap-4">
+                  <p className="text-sm sm:text-[15px] leading-relaxed font-medium text-[#1b1b1b]">
+                    {selectedProject.fullDescription}
+                  </p>
+
+                  <div className="border-y-2 border-[#111111] py-3.5">
+                    <div className="text-xs font-black uppercase tracking-[0.08em] text-[#dc1e26] mb-2">
+                      {"// KEY HIGHLIGHTS"}
+                    </div>
+                    <ul className="space-y-2">
+                      {selectedProject.highlights.map((h) => (
+                        <li
+                          key={h}
+                          className="flex items-start gap-2 text-sm font-semibold text-[#111111]"
+                        >
+                          <span className="text-[#dc1e26] font-black mt-0.5">
+                            ▸
+                          </span>
+                          <span>{h}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <div className="text-[10px] font-bold uppercase tracking-wider text-[#444]">
+                        Role
+                      </div>
+                      <div className="text-sm font-black">
+                        {selectedProject.role}
+                      </div>
+                    </div>
+                    <Link
+                      href="/contact"
+                      onClick={() => setSelectedProject(null)}
+                      className="brutal-btn-red text-xs sm:text-sm"
+                    >
+                      [ BUILD SOMETHING SIMILAR → ]
+                    </Link>
+                  </div>
+                </div>
               </div>
-              <button
-                type="button"
-                aria-label="Close poster preview"
-                onClick={() => setSelectedPoster(null)}
-                className="w-8 h-8 border border-white/30 hover:bg-[#dc1e26] hover:border-[#dc1e26] flex items-center justify-center font-bold shrink-0 cursor-pointer"
-              >
-                ✕
-              </button>
             </div>
-            <div className="p-4 space-y-3">
-              <div className="relative w-full aspect-[3/4] bg-[#111111] border-2 border-[#111111]">
-                <Image
-                  src={selectedPoster.image}
-                  alt={selectedPoster.alt}
-                  fill
-                  sizes="(max-width: 640px) 92vw, 540px"
-                  className="object-contain"
-                />
+          </div>,
+          document.body
+        )}
+
+      {/* POSTER LIGHTBOX MODAL (Portaled to document.body) */}
+      {selectedPoster &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="poster-modal-title"
+            className="fixed inset-0 z-[90] flex items-center justify-center p-3 sm:p-5 bg-black/85 backdrop-blur-[2px]"
+            onClick={() => setSelectedPoster(null)}
+          >
+            <div
+              className="w-full max-w-lg bg-[#eceae5] border-[3px] border-[#111111] shadow-[8px_8px_0_#dc1e26] max-h-[92vh] flex flex-col overflow-hidden"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="zine-dark-bar text-white px-4 py-2.5 flex items-center justify-between gap-3 shrink-0">
+                <div className="min-w-0">
+                  <span className="text-[#dc1e26] font-black text-xs mr-2">
+                    [{selectedPoster.number}]
+                  </span>
+                  <h3
+                    id="poster-modal-title"
+                    className="inline font-black uppercase text-sm sm:text-base"
+                  >
+                    {selectedPoster.title}
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  aria-label="Close poster preview"
+                  onClick={() => setSelectedPoster(null)}
+                  className="w-8 h-8 border border-white/30 hover:bg-[#dc1e26] hover:border-[#dc1e26] flex items-center justify-center font-bold shrink-0 cursor-pointer"
+                >
+                  ✕
+                </button>
               </div>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-xs font-bold text-[#222]">
-                  {selectedPoster.client} — {selectedPoster.description}
+              <div className="p-3.5 space-y-2.5 overflow-y-auto">
+                <div className="relative w-full h-[64vh] max-h-[560px] bg-[#111111] border-2 border-[#111111]">
+                  <Image
+                    src={selectedPoster.image}
+                    alt={selectedPoster.alt}
+                    fill
+                    sizes="(max-width: 640px) 92vw, 480px"
+                    className="object-contain"
+                  />
+                </div>
+                <p className="text-xs font-bold text-[#222] leading-snug">
+                  <span className="text-[#dc1e26] uppercase mr-1.5">
+                    {selectedPoster.client}
+                  </span>
+                  — {selectedPoster.description}
                 </p>
               </div>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
     </>
   );
 }
